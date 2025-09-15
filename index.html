@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Remeras</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    section {
+      margin-bottom: 30px;
+    }
+    input[type="text"] {
+      margin: 5px;
+      padding: 5px;
+      width: 200px;
+    }
+    input[type="button"] {
+      padding: 6px 12px;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    img {
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🧩 Sección superior: Formulario -->
+  <section>
+    <h2>Agregar nueva remera</h2>
+    <form id="form-remera">
+      <input type="text" id="input-id" placeholder="ID" required>
+      <input type="text" id="input-slogan" placeholder="Slogan" required>
+      <input type="text" id="input-size" placeholder="Talle" required>
+      <input type="text" id="input-price" placeholder="Precio" required>
+      <input type="text" id="input-color" placeholder="Color" required>
+      <input type="text" id="input-manufacturer" placeholder="Fabricante" required>
+      <input type="text" id="input-city" placeholder="Ciudad" required>
+      <input type="text" id="input-country" placeholder="País" required>
+      <br>
+      <input type="button" id="btn-agregar" value="Agregar remera">
+      <input type="button" id="btn-confirmar-modificacion" value="Confirmar modificación" style="display: none;">
+    </form>
+  </section>
+
+  <!-- 📋 Sección inferior: Tabla -->
+  <section>
+    <h2>Listado de remeras</h2>
+    <table id="tabla-remeras">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Slogan</th>
+          <th>Talle</th>
+          <th>Precio</th>
+          <th>Color</th>
+          <th>Fabricante</th>
+          <th>Logo</th>
+          <th>Ciudad</th>
+          <th>País</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script src="remeras.js"></script>
+  <script>
+    const LOGO_URL = "https://robohash.org/authicperferendis.bmp?size=50x50&set=set1";
+
+    function inicializarStorage() {
+      if (!localStorage.getItem("remeras")) {
+        localStorage.setItem("remeras", JSON.stringify(remeras));
+      }
+    }
+
+    function obtenerRemeras() {
+      return JSON.parse(localStorage.getItem("remeras")) || [];
+    }
+
+    function renderizarTabla() {
+      const tbody = document.querySelector("#tabla-remeras tbody");
+      tbody.innerHTML = "";
+      const lista = obtenerRemeras();
+
+      lista.forEach((r, index) => {
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.slogan}</td>
+          <td>${r.size}</td>
+          <td>${r.price}</td>
+          <td>${r.color}</td>
+          <td>${r.manofacturer.name}</td>
+          <td><img src="${r.manofacturer.logo}" alt="Logo ${r.manofacturer.name}"></td>
+          <td>${r.manofacturer.location.city}</td>
+          <td>${r.manofacturer.location.country}</td>
+          <td>
+            <a href="#" class="eliminar" data-index="${index}">Eliminar</a>
+            <a href="#" class="modificar" data-index="${index}">Modificar</a>
+          </td>
+        `;
+        tbody.appendChild(fila);
+      });
+
+      configurarEventosEliminar();
+      configurarEventosModificar();
+    }
+
+    function agregarRemera() {
+      const nueva = {
+        id: parseInt(document.getElementById("input-id").value),
+        slogan: document.getElementById("input-slogan").value,
+        size: document.getElementById("input-size").value,
+        price: document.getElementById("input-price").value,
+        color: document.getElementById("input-color").value,
+        manofacturer: {
+          name: document.getElementById("input-manufacturer").value,
+          logo: LOGO_URL,
+          location: {
+            city: document.getElementById("input-city").value,
+            country: document.getElementById("input-country").value
+          }
+        }
+      };
+
+      const lista = obtenerRemeras();
+      lista.push(nueva);
+      localStorage.setItem("remeras", JSON.stringify(lista));
+      renderizarTabla();
+      document.getElementById("form-remera").reset();
+    }
+
+    function configurarEventos() {
+      document.getElementById("btn-agregar").addEventListener("click", agregarRemera);
+      document.getElementById("btn-confirmar-modificacion").addEventListener("click", confirmarModificacion);
+    }
+
+    function configurarEventosEliminar() {
+      const enlaces = document.querySelectorAll(".eliminar");
+      enlaces.forEach(enlace => {
+        enlace.addEventListener("click", manejarEliminacion);
+      });
+    }
+
+    function manejarEliminacion(evento) {
+      evento.preventDefault();
+      const index = parseInt(evento.target.dataset.index);
+      const lista = obtenerRemeras();
+      const remera = lista[index];
+
+      const confirmar = confirm(`¿Seguro que querés eliminar la remera "${remera.slogan}" (ID: ${remera.id})?`);
+      if (confirmar) {
+        lista.splice(index, 1);
+        localStorage.setItem("remeras", JSON.stringify(lista));
+        renderizarTabla();
+      }
+    }
+
+    function configurarEventosModificar() {
+      const enlaces = document.querySelectorAll(".modificar");
+      enlaces.forEach(enlace => {
+        enlace.addEventListener("click", manejarModificacion);
+      });
+    }
+
+    let indiceModificacion = null;
+
+    function manejarModificacion(evento) {
+      evento.preventDefault();
+      indiceModificacion = parseInt(evento.target.dataset.index);
+      const lista = obtenerRemeras();
+      const r = lista[indiceModificacion];
+
+      document.getElementById("input-id").value = r.id;
+      document.getElementById("input-id").disabled = true;
+      document.getElementById("input-slogan").value = r.slogan;
+      document.getElementById("input-size").value = r.size;
+      document.getElementById("input-price").value = r.price;
+      document.getElementById("input-color").value = r.color;
+      document.getElementById("input-manufacturer").value = r.manofacturer.name;
+      document.getElementById("input-city").value = r.manofacturer.location.city;
+      document.getElementById("input-country").value = r.manofacturer.location.country;
+
+      document.getElementById("btn-confirmar-modificacion").style.display = "inline-block";
+    }
+
+    function confirmarModificacion() {
+      const lista = obtenerRemeras();
+      const r = lista[indiceModificacion];
+
+      const confirmar = confirm(`¿Confirmás la modificación de la remera ID ${r.id}?`);
+      if (!confirmar) return;
+
+      r.slogan = document.getElementById("input-slogan").value;
+      r.size = document.getElementById("input-size").value;
+      r.price = document.getElementById("input-price").value;
+      r.color = document.getElementById("input-color").value;
+      r.manofacturer.name = document.getElementById("input-manufacturer").value;
+      r.manofacturer.location.city = document.getElementById("input-city").value;
+      r.manofacturer.location.country = document.getElementById("input-country").value;
+
+      localStorage.setItem("remeras", JSON.stringify(lista));
+      renderizarTabla();
+      document.getElementById("form-remera").reset();
+      document.getElementById("input-id").disabled = false;
+      document.getElementById("btn-confirmar-modificacion").style.display = "none";
+      indiceModificacion = null;
+    }
+
+    // Inicialización
+    inicializarStorage();
+    renderizarTabla();
+    configurarEventos();
+  </script>
+</body>
+</html>
+
